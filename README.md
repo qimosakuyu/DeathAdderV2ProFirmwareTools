@@ -1,5 +1,7 @@
 # DeathAdderV2ProFirmwareTools
 
+> **下载前必看 / Before Downloading**：本仓库遵守零厂商专有分发原则，**Releases 中只放 SHA-256 校验文件，不提供现成 EXE**。请先从[雷蛇官方支持页](https://mysupport.razer.com)下载对应型号的原版升级器，再按下方命令在自己电脑上离线合成解锁包与回滚包。
+
 **DeathAdderV2ProFirmwareTools 炼狱蝰蛇 V2 Pro 固件解放工具箱**  
 **DeathAdderV2ProFirmwareTools — Razer DeathAdder V2 Pro Firmware Unlock Toolkit**
 
@@ -29,12 +31,20 @@
 - 解锁能力：通过 0B:86 钩子开放 PAW3399 Bank 0x0D Reg 0x48（Motion Sync）读写，配合 RazerConfig 的 DEV_SPI_PAW3399 隔离保护使用。
 - 实机验证状态：physical_confirmation = false（已完成离线 Unicorn 10/10 仿真验收与输出 EXE 二次读回校验，待实机验证）。
 
-## 离线复现与校验
+## 离线复现与校验（3 步本地合成） / 3-Step Offline Build
 
-1. 离线 Unicorn 仿真测试：
-   python test_dav2pro_dispatch.py
-2. 从官方原版升级包离线生成解锁包与回滚包：
-   python build_dav2pro_exe_offline.py
+- **前置环境**：Windows + Python 3.10+。
+- **步骤 1（自备官方原版）**：前往[雷蛇官方支持页](https://mysupport.razer.com)搜索并下载 `DeathAdder V2 Pro` 官方原版升级器 `v2.05.00_r1`。
+- **步骤 2（本地合成解锁包与回滚包）**：
+```powershell
+python build_dav2pro_exe_offline.py --official ".\DeathAdderV2Pro_007D007C_FirmwareUpdater_v2.05.00_r1.exe" --out-dir ".\out"
+# （可选）运行离线 Unicorn 仿真测试（需先 pip install unicorn）：
+python test_dav2pro_dispatch.py
+```
+- **步骤 3（核对 SHA-256）**：
+```powershell
+Get-FileHash ".\out\*.exe" -Algorithm SHA256
+```
 
 ## 产物校验和（SHA-256）
 
@@ -46,3 +56,9 @@
 本仓库仅包含开源补丁源码、仿真测试与离线构建脚本，不包含官方原版升级程序二进制。
 
 > **RazerConfig v1.0.7 能力同步（DeathAdder V2 Pro (007C/007D) · DEV_SPI_PAW3399）**：已解锁 移动同步 (0D:48 bit 0) + 防休眠 (00:40 bit 7) + PAW3399 原生帧率档 (07:42: 0x2F 高速 vs 0x32 标准)。已挂钩模式切换尾部 3 处重放；独立休眠唤醒路径需真机复测。（全部结论基于离线反汇编与仿真，未做真机实测。）
+
+## 刷完怎么用 & 新手避坑 / Quick FAQ After Flashing
+
+1. **怎么确认刷成功了？** 打开配套驱动（[RazerConfig](https://github.com/qimosakuyu/RazerConfig)；毒蝰 V4 Pro 用 [ViperV4ProConfig](https://github.com/qimosakuyu/ViperV4ProConfig)）点击**刷新**，原本灰色的「高级传感器」底层选项亮起并可正常读回，即表示固件钩子已生效。
+2. **刷完还能开雷云（Razer Synapse）吗？** 刷机过程与用开源驱动调参时**必须完全退出雷云**，避免雷云后台抢占 HID 接口或把刚写好的寄存器覆盖回原厂值。
+3. **风险底线**：离线仿真与字节校验通过**不等于真机实测通过**，请务必同时生成并保留官方回滚包，切勿拿唯一主力鼠标盲刷未经真机验证的实验固件。
