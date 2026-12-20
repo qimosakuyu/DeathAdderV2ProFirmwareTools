@@ -1,5 +1,5 @@
 /* DeathAdder V2 Pro (007D/007C, v2.05.01_r1 Dev2, PAW3399) combined 0B:86 livehook + replay.
- * Compacted into single INIT cave (0x22004..0x222F8, 544 B) by sharing SPI bank-switch helper.
+ * Compacted into single INIT cave (0x28004..0x282F8, 544 B) by sharing SPI bank-switch helper.
  * Offline Unicorn simulation only. No hardware/flashing claims.
  */
 #include <stdint.h>
