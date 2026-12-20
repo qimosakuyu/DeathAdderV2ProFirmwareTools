@@ -5,6 +5,7 @@ Does NOT run any updater, does NOT touch hardware, refuses to overwrite official
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import io
 import os
@@ -14,19 +15,20 @@ import sys
 import zipfile
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
-sys.path[:0] = [str(HERE), str(ROOT / "stage10" / "v2_dispatch"), str(ROOT / "stage3")]
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 
-from build_v2_rollback_offline import (
+from sfx_utils import (
     ZIP_LEN_OFFSET,
     ZIP_START_OFFSET,
     calc_pe_checksum,
     decode_ihex,
     parse_dotnet_resources,
+    resolve_out_dir,
+    resolve_stock_exe,
 )
 from test_dav2pro_dispatch import (
     BASE,
-    OFFICIAL_EXE,
     SIZE,
     build_patched_image,
 )
@@ -34,7 +36,7 @@ from test_dav2pro_dispatch import (
 UPGRADE_GATE_VER = "2.99.00"
 ROLLBACK_GATE_VER = "9.99.99"
 STOCK_VER = "2.05.01"
-DESKTOP = Path(r"C:\Users\Administrator\Desktop")
+OFFICIAL_FILENAME = "DeathAdderV2Pro_007D007C_FirmwareUpdater_v2.05.01_r1.exe"
 
 
 def format_ihex_record(addr: int, kind: int, payload: bytes) -> str:
@@ -156,18 +158,25 @@ def build_sfx(official_exe: Path, output_exe: Path, dev2_target: bytes | None, g
 
 
 def main() -> None:
-    raw = OFFICIAL_EXE.read_bytes()
+    ap = argparse.ArgumentParser(description="Offline builder for DeathAdder V2 Pro Unlock & Rollback EXEs")
+    ap.add_argument("--official", default=None, help="Path to stock DeathAdder V2 Pro updater EXE")
+    ap.add_argument("--out-dir", default=None, help="Output directory (default: ./out or RAZER_OUT_DIR)")
+    args = ap.parse_args()
+    official_exe = resolve_stock_exe("DAV2PRO_STOCK", OFFICIAL_FILENAME, args.official)
+    out_dir = resolve_out_dir(HERE, args.out_dir)
+
+    raw = official_exe.read_bytes()
     orig_zip_len, = struct.unpack_from("<Q", raw, ZIP_LEN_OFFSET)
     old_zip = zipfile.ZipFile(io.BytesIO(raw[ZIP_START_OFFSET : ZIP_START_OFFSET + orig_zip_len]), "r")
     entries = parse_dotnet_resources(old_zip.read("DeviceUpdater.resources"))
     stock_dev2 = decode_ihex(entries, "Dev2FWLine")
     patched_dev2, _, _, _ = build_patched_image(stock_dev2)
 
-    unlock_out = DESKTOP / f"DeathAdderV2Pro_007D007C_Unlock_v{UPGRADE_GATE_VER}.exe"
-    rollback_out = DESKTOP / f"DeathAdderV2Pro_007D007C_Rollback_v{STOCK_VER}.exe"
+    unlock_out = out_dir / f"DeathAdderV2Pro_007D007C_Unlock_v{UPGRADE_GATE_VER}.exe"
+    rollback_out = out_dir / f"DeathAdderV2Pro_007D007C_Rollback_v{STOCK_VER}.exe"
 
-    r_unlock = build_sfx(OFFICIAL_EXE, unlock_out, patched_dev2, UPGRADE_GATE_VER)
-    r_roll = build_sfx(OFFICIAL_EXE, rollback_out, None, ROLLBACK_GATE_VER)
+    r_unlock = build_sfx(official_exe, unlock_out, patched_dev2, UPGRADE_GATE_VER)
+    r_roll = build_sfx(official_exe, rollback_out, None, ROLLBACK_GATE_VER)
     print("UNLOCK  :", r_unlock)
     print("ROLLBACK:", r_roll)
     print("DAV2PRO_EXES_VERIFIED_OK")
