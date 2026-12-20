@@ -37,7 +37,7 @@
 - **步骤 1（自备官方原版）**：前往[雷蛇官方支持页](https://mysupport.razer.com)搜索并下载 `DeathAdder V2 Pro` 官方原版升级器 `v2.05.01_r1`。
 - **步骤 2（本地合成解锁包与回滚包）**：
 ```powershell
-python build_dav2pro_exe_offline.py --official ".\DeathAdderV2Pro_007D007C_FirmwareUpdater_v2.05.00_r1.exe" --out-dir ".\out"
+python build_dav2pro_exe_offline.py --official ".\DeathAdderV2Pro_007D007C_FirmwareUpdater_v2.05.01_r1.exe" --out-dir ".\out"
 # （可选）运行离线 Unicorn 仿真测试（需先 pip install unicorn）：
 python test_dav2pro_dispatch.py
 ```
