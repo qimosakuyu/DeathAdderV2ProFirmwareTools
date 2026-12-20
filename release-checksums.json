@@ -1,0 +1,16 @@
+{
+  "model": "DeathAdder V2 Pro (007D/007C) 固件解放工具",
+  "sensor": "PAW3399 (Focus+ 20K)",
+  "base_firmware": "v2.05.01_r1",
+  "physical_confirmation": false,
+  "artifacts": {
+    "DeathAdderV2Pro_007D007C_Unlock_v2.99.00.exe": {
+      "bytes": 4198991,
+      "sha256": "37541eebf8fe1bb5b1e3d5df25ddaeedbbd709a69169f077bd53d0e3dc7aa3a2"
+    },
+    "DeathAdderV2Pro_007D007C_Rollback_v2.05.01.exe": {
+      "bytes": 4198814,
+      "sha256": "3631c1baf42d691ba9e85b42d3362709242bc63d580297cf55045defcd37bed6"
+    }
+  }
+}
