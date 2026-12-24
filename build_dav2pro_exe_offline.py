@@ -38,6 +38,10 @@ ROLLBACK_GATE_VER = "9.99.99"
 STOCK_VER = "2.05.01"
 OFFICIAL_FILENAME = "DeathAdderV2Pro_007D007C_FirmwareUpdater_v2.05.01_r1.exe"
 EXPECTED_OFFICIAL_EXE_SHA256 = "945ea29e37e2b5a14550d12766b84dce73490427bb48800d1ba696d9d8182ab5"
+INTERNAL_VER_VA = 0x00053F90       # internal FW version bytes read by 00:81 & 00:87
+INTERNAL_VER_STOCK = bytes([2, 5, 1])
+INTERNAL_VER_PATCHED = bytes([2, 99, 0])  # v2.99.00 matches UPGRADE_GATE_VER
+TXPOWER_PATCH_VA = 0x00035814      # movs r0, #4 (04 20) -> #8 (08 20) for +8 dBm RADIO->TXPOWER
 
 
 def format_ihex_record(addr: int, kind: int, payload: bytes) -> str:
@@ -163,6 +167,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Offline builder for DeathAdder V2 Pro Unlock & Rollback EXEs")
     ap.add_argument("--official", default=None, help="Path to stock DeathAdder V2 Pro updater EXE")
     ap.add_argument("--out-dir", default=None, help="Output directory (default: ./out or RAZER_OUT_DIR)")
+    ap.add_argument("--txpower8", action="store_true", help="Unlock nRF52840 RADIO->TXPOWER from +4 dBm to +8 dBm")
     args = ap.parse_args()
     official_exe = resolve_stock_exe("DAV2PRO_STOCK", OFFICIAL_FILENAME, args.official)
     out_dir = resolve_out_dir(HERE, args.out_dir)
@@ -175,8 +180,16 @@ def main() -> None:
     entries = parse_dotnet_resources(old_zip.read("DeviceUpdater.resources"))
     stock_dev2 = decode_ihex(entries, "Dev2FWLine")
     patched_dev2, _, _, _ = build_patched_image(stock_dev2)
+    mut = bytearray(patched_dev2)
+    assert mut[INTERNAL_VER_VA - BASE : INTERNAL_VER_VA - BASE + 3] == INTERNAL_VER_STOCK
+    mut[INTERNAL_VER_VA - BASE : INTERNAL_VER_VA - BASE + 3] = INTERNAL_VER_PATCHED
+    if args.txpower8:
+        assert mut[TXPOWER_PATCH_VA - BASE : TXPOWER_PATCH_VA - BASE + 2] == b"\x04\x20"
+        mut[TXPOWER_PATCH_VA - BASE : TXPOWER_PATCH_VA - BASE + 2] = b"\x08\x20"
+    patched_dev2 = bytes(mut)
 
-    unlock_out = out_dir / f"DeathAdderV2Pro_007D007C_Unlock_v{UPGRADE_GATE_VER}.exe"
+    tag = "_MaxRF8dBm" if args.txpower8 else ""
+    unlock_out = out_dir / f"DeathAdderV2Pro_007D007C_Unlock{tag}_v{UPGRADE_GATE_VER}.exe"
     rollback_out = out_dir / f"DeathAdderV2Pro_007D007C_Rollback_v{STOCK_VER}.exe"
 
     r_unlock = build_sfx(official_exe, unlock_out, patched_dev2, UPGRADE_GATE_VER, raw=raw)
