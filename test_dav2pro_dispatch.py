@@ -406,6 +406,12 @@ def main() -> None:
         r, lg, _, _, called = run_dispatch(patched, make_pkt(0x0B, cid, bytes([0, 0, 0, 0])))
         assert called and r[0] == 2 and lg == []
     print("PASS Case 9: 5 stock 0x0B commands pass through cleanly to 0x00049A61")
+    assert b"qimosakuyu" not in blob_code, "Plaintext author leaked in blob_code!"
+    r1f, lg1f, _, _, _ = run_dispatch(patched, make_pkt(0x0B, 0x86, bytes([0x1F]) + bytes(16)))
+    assert r1f[0] == 2 and r1f[8] == 0xAA and r1f[9:25] == b'SY\x01Bqimosakuyu\xf6G' and lg1f == [] and verify_xor(r1f)
+    r1f_short, lg1f_s, _, _, _ = run_dispatch(patched, make_pkt(0x0B, 0x86, bytes([0x1F, 0, 0, 0])))
+    assert r1f_short[0] == 5 and lg1f_s == []
+    print("PASS Case 10: 0B:86 op=0x1F auth fingerprint (modelId=0x42) + short-len rejection + zero plaintext")
     print("PASS ALL STAGE 10 DAV2PRO DISPATCH (10/10): 100% green (offline Unicorn simulation only, no real hardware)")
 
 
