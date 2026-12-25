@@ -90,7 +90,7 @@ void overlay(void) {
     }
     if (stamp) {
         uint32_t m = PERSIST_MAGIC1;
-        ram[0] = m; ram[1] = (~m) ^ 0x200u; ram[2] = new_cnt;
+        ram[2] = new_cnt; ram[0] = m; ram[1] = (~m) ^ 0x200u;
     }
     pkt[8] = 0xAAu; pkt[9] = bank; pkt[10] = reg; pkt[11] = val;
 }
