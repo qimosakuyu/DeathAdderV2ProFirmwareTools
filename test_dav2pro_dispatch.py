@@ -412,7 +412,7 @@ def main() -> None:
     r1f_short, lg1f_s, _, _, _ = run_dispatch(patched, make_pkt(0x0B, 0x86, bytes([0x1F, 0, 0, 0])))
     assert r1f_short[0] == 5 and lg1f_s == []
     print("PASS Case 10: 0B:86 op=0x1F auth fingerprint (modelId=0x42) + short-len rejection + zero plaintext")
-    print("PASS ALL STAGE 10 DAV2PRO DISPATCH (10/10): 100% green (offline Unicorn simulation only, no real hardware)")
+    print("PASS ALL STAGE 10 DAV2PRO DISPATCH (11/11): 100% green (offline Unicorn simulation only, no real hardware)")
 
 
 if __name__ == "__main__":
