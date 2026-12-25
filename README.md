@@ -30,7 +30,7 @@
 
 - 官方基线固件：v2.05.01_r1
 - 解锁能力：通过 0B:86 钩子 + RAM 16 槽重放，配合 RazerConfig 的 DEV_SPI_PAW3399 隔离保护，开放 PAW3399 扫描帧率 2 档（07:42：0x2F/0x32）、Motion Sync（0D:48 bit0）与禁用休眠（00:40 bit7）。
-- 实机验证状态：physical_confirmation = false（已完成离线 Unicorn 10/10 仿真验收与输出 EXE 二次读回校验，待实机验证）。
+- 实机验证状态：physical_confirmation = false（已完成离线 Unicorn 11/11 仿真验收与输出 EXE 二次读回校验，待实机验证）。
 
 ## 离线复现与校验（3 步本地合成） / 3-Step Offline Build
 
