@@ -50,7 +50,7 @@ Get-FileHash ".\out\*.exe" -Algorithm SHA256
 ## 产物校验和（SHA-256）
 
 - 解锁包：DeathAdderV2Pro_007D007C_Unlock_v2.99.00.exe
-  SHA-256: 37541eebf8fe1bb5b1e3d5df25ddaeedbbd709a69169f077bd53d0e3dc7aa3a2
+  SHA-256: f10cf1884d1e38200bb32a7c20f933d7e12187bb077363b9c356611d7071f4cf
 - 回滚包：DeathAdderV2Pro_007D007C_Rollback_v2.05.01.exe
   SHA-256: 3631c1baf42d691ba9e85b42d3362709242bc63d580297cf55045defcd37bed6
 
