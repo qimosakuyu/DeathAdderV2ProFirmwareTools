@@ -8,7 +8,6 @@
 #define PKT_BUF          ((volatile uint8_t *)0x20003B64u)
 #define PERSIST_RAM_BASE ((volatile uint32_t *)0x2003F000u)
 #define PERSIST_MAGIC1   0x44325032u /* "D2P2" */
-#define PERSIST_MAGIC2   ((~PERSIST_MAGIC1) ^ 0x200u) /* 0xBBCDADCDu */
 #define PERSIST_MAX      16u
 
 typedef void (*void_fn)(void);
@@ -28,20 +27,28 @@ static uint32_t persist_cnt(volatile uint32_t *ram) {
 
 __attribute__((noinline))
 static uint8_t spi_op(uint8_t bank, uint8_t reg, uint8_t val, uint32_t mode) {
-    /* mode: 0=write, 1=read, 2=replay(with 0D:48 bit0 RMW) */
+    /* mode: 0=write+readback, 1=read, 2=replay(with 0D:48 bit0 RMW) */
     if (bank) STOCK_SPI_WRITE(0x7Fu, bank);
-    if (mode != 0u && (mode == 1u || (bank == 0x0Du && reg == 0x48u))) {
-        uint8_t cur = (uint8_t)STOCK_SPI_READ(reg);
-        val = (mode == 1u) ? cur : (uint8_t)((cur & 0xFEu) | (val & 0x01u));
+    if (mode == 0u) goto do_w;
+    if (mode == 1u || (bank == 0x0Du && reg == 0x48u)) {
+do_r:
+        {
+            uint8_t cur = (uint8_t)STOCK_SPI_READ(reg);
+            val = (mode == 2u) ? (uint8_t)((cur & 0xFEu) | (val & 0x01u)) : cur;
+        }
     }
-    if (mode != 1u) STOCK_SPI_WRITE(reg, val);
+    if (mode == 2u) {
+do_w:
+        STOCK_SPI_WRITE(reg, val);
+        if (mode == 0u) goto do_r;
+    }
     if (bank) STOCK_SPI_WRITE(0x7Fu, 0u);
     return val;
 }
 
 void overlay(void) {
     volatile uint8_t *pkt = PKT_BUF;
-    if (pkt[6] != 0x0Bu || pkt[7] != 0x86u) {
+    if (*(volatile uint16_t *)(pkt + 6) != 0x860Bu) {
         STOCK_0B_HANDLER();
         return;
     }
@@ -55,40 +62,36 @@ void overlay(void) {
         return;
     }
 
-    if (pkt[5] != 4u || (uint8_t)(op - 1u) > 3u) {
-        pkt[0] = 5u;
-        return;
-    }
+    if (pkt[5] != 4u || (uint8_t)(op - 1u) > 3u) goto err5;
 
     volatile uint32_t *ram = PERSIST_RAM_BASE;
+    __asm__ volatile("" : "+r"(ram));
     uint32_t cnt = persist_cnt(ram);
-    uint8_t bank = 0u, reg = 0u, val = (uint8_t)cnt;
+    uint8_t val = (uint8_t)cnt;
     uint32_t stamp = 0u, new_cnt = 0u;
-    if (op == 3u) {
-        stamp = 1u; val = 0u;
-    } else if (op < 3u) {
-        bank = pkt[9]; reg = pkt[10]; val = pkt[11];
-        if (bank > 0x18u || reg >= 0x7Fu) {
-            pkt[0] = 5u;
-            return;
-        }
+    if (op >= 3u) {
+        *(volatile uint16_t *)(pkt + 9) = 0u;
+        if (op == 3u) { stamp = 1u; val = 0u; }
+    } else {
+        uint8_t bank = pkt[9], reg = pkt[10];
+        val = pkt[11];
+        if (bank > 0x18u || reg >= 0x7Fu || (op == 2u && val)) goto err5;
+        uint32_t key = ((uint32_t)bank << 8) | (uint32_t)reg;
+        uint32_t slot = cnt;
         if (op == 1u) {
-            uint32_t key = ((uint32_t)bank << 16) | ((uint32_t)reg << 8);
-            uint32_t slot = cnt;
             for (uint32_t i = 0u; i < cnt; i++) {
-                if ((ram[3u + i] & 0xFFFF00u) == key) { slot = i; break; }
+                if ((ram[3u + i] >> 8) == key) { slot = i; break; }
             }
-            if (slot >= PERSIST_MAX) {
-                pkt[0] = 3u; pkt[8] = 0xEEu;
-                return;
-            }
-            spi_op(bank, reg, val, 0u);
-            ram[3u + slot] = key | (uint32_t)val;
+            if (slot >= PERSIST_MAX) { val = 0xEEu; goto err3; }
+        }
+        uint8_t rb = spi_op(bank, reg, val, op - 1u);
+        if (op == 1u) {
+            if (rb != val) { val = 0xDDu; goto err3; }
+            ram[3u + slot] = (key << 8) | (uint32_t)val;
             new_cnt = (slot == cnt) ? (cnt + 1u) : cnt;
             stamp = 1u;
-        } else {
-            val = spi_op(bank, reg, 0u, 1u);
         }
+        val = rb;
     }
     if (stamp) {
         uint32_t m = PERSIST_MAGIC1;
@@ -96,7 +99,13 @@ void overlay(void) {
         __asm__ volatile("" ::: "memory");
         ram[0] = m; ram[1] = (~m) ^ 0x200u;
     }
-    pkt[8] = 0xAAu; pkt[9] = bank; pkt[10] = reg; pkt[11] = val;
+    pkt[8] = 0xAAu; pkt[11] = val;
+    return;
+err3:
+    pkt[0] = 3u; pkt[8] = val;
+    return;
+err5:
+    pkt[0] = 5u;
 }
 
 void post_mode_tail(uint32_t tail_reg, uint32_t tail_val) {
@@ -106,8 +115,6 @@ void post_mode_tail(uint32_t tail_reg, uint32_t tail_val) {
     for (uint32_t i = 0u; i < cnt; i++) {
         uint32_t e = ram[3u + i];
         uint8_t bank = (uint8_t)(e >> 16), reg = (uint8_t)(e >> 8);
-        if (bank <= 0x18u && reg < 0x7Fu) {
-            spi_op(bank, reg, (uint8_t)e, 2u);
-        }
+        if (bank <= 0x18u && reg < 0x7Fu) spi_op(bank, reg, (uint8_t)e, 2u);
     }
 }
