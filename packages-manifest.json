@@ -19,8 +19,8 @@
       "role": "unlock",
       "name": "DeathAdderV2Pro_007D007C_Unlock_v2.99.00.exe",
       "version": "v2.99.00",
-      "bytes": 4198991,
-      "sha256": "37541eebf8fe1bb5b1e3d5df25ddaeedbbd709a69169f077bd53d0e3dc7aa3a2",
+      "bytes": 4199020,
+      "sha256": "f10cf1884d1e38200bb32a7c20f933d7e12187bb077363b9c356611d7071f4cf",
       "physical_flash_verified": false,
       "notes": "Local unlocked candidate package for PAW3399 (544B combined hook_0b86_dav2pro + replay in single INIT cave (0 B spare); not distributed in this repository)."
     },
