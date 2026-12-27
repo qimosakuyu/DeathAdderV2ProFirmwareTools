@@ -99,6 +99,8 @@ def build_sfx(official_exe: Path, output_exe: Path, dev2_target: bytes | None, g
 
     if raw is None:
         raw = official_exe.read_bytes()
+    if raw[ZIP_START_OFFSET : ZIP_START_OFFSET + 4] != b"PK\x03\x04":
+        raise RuntimeError("SFX ZIP start signature mismatch")
     orig_zip_len, = struct.unpack_from("<Q", raw, ZIP_LEN_OFFSET)
     with zipfile.ZipFile(io.BytesIO(raw[ZIP_START_OFFSET : ZIP_START_OFFSET + orig_zip_len]), "r") as old_zip:
         res_bytes = old_zip.read("DeviceUpdater.resources")
@@ -135,15 +137,18 @@ def build_sfx(official_exe: Path, output_exe: Path, dev2_target: bytes | None, g
 
     tmp_out = output_exe.with_name(f".{output_exe.name}.{os.getpid()}.tmp")
     try:
-        tmp_out.write_bytes(final_exe)
+        with open(tmp_out, "wb") as f:
+            f.write(final_exe)
+            f.flush()
+            os.fsync(f.fileno())
         rb = tmp_out.read_bytes()
         assert calc_pe_checksum(rb) == struct.unpack_from("<I", rb, csum_off)[0], "PE CheckSum mismatch"
         assert struct.unpack_from("<II", rb, dd_off + 32) == (0, 0), "Cert table not zeroed"
         rb_zip_len, = struct.unpack_from("<Q", rb, ZIP_LEN_OFFSET)
         assert rb_zip_len == len(zip_bytes), "ZIP len mismatch"
-        rb_zip = zipfile.ZipFile(io.BytesIO(rb[ZIP_START_OFFSET : ZIP_START_OFFSET + rb_zip_len]), "r")
-        assert rb_zip.testzip() is None, "ZIP CRC failed"
-        rb_entries = parse_dotnet_resources(rb_zip.read("DeviceUpdater.resources"))
+        with zipfile.ZipFile(io.BytesIO(rb[ZIP_START_OFFSET : ZIP_START_OFFSET + rb_zip_len]), "r") as rb_zip:
+            assert rb_zip.testzip() is None, "ZIP CRC failed"
+            rb_entries = parse_dotnet_resources(rb_zip.read("DeviceUpdater.resources"))
         assert rb_entries["DevFWVer2"]["val"] == gate_ver, "DevFWVer2 mismatch"
         assert rb_entries["DevFWVer1"]["val"] == STOCK_VER, "DevFWVer1 altered"
         assert decode_ihex(rb_entries, "Dev1FWLine") == off_dev1, "Dev1 altered"
@@ -161,7 +166,7 @@ def build_sfx(official_exe: Path, output_exe: Path, dev2_target: bytes | None, g
             "dev2_sha256": hashlib.sha256(rb_dev2).hexdigest(),
         }
     finally:
-        if tmp_out.exists():
+        if os.path.lexists(tmp_out):
             tmp_out.unlink()
 
 
@@ -178,9 +183,11 @@ def main() -> None:
     actual_sha = hashlib.sha256(raw).hexdigest().lower()
     if not (actual_sha == EXPECTED_OFFICIAL_EXE_SHA256):
         raise RuntimeError(f"Official EXE SHA-256 mismatch: {actual_sha}")
+    if raw[ZIP_START_OFFSET : ZIP_START_OFFSET + 4] != b"PK\x03\x04":
+        raise RuntimeError("SFX ZIP start signature mismatch")
     orig_zip_len, = struct.unpack_from("<Q", raw, ZIP_LEN_OFFSET)
-    old_zip = zipfile.ZipFile(io.BytesIO(raw[ZIP_START_OFFSET : ZIP_START_OFFSET + orig_zip_len]), "r")
-    entries = parse_dotnet_resources(old_zip.read("DeviceUpdater.resources"))
+    with zipfile.ZipFile(io.BytesIO(raw[ZIP_START_OFFSET : ZIP_START_OFFSET + orig_zip_len]), "r") as old_zip:
+        entries = parse_dotnet_resources(old_zip.read("DeviceUpdater.resources"))
     stock_dev2 = decode_ihex(entries, "Dev2FWLine")
     patched_dev2, _, _, _ = build_patched_image(stock_dev2)
     mut = bytearray(patched_dev2)

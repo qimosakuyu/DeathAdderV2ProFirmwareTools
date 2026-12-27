@@ -70,7 +70,7 @@ void overlay(void) {
     uint8_t val = (uint8_t)cnt;
     uint32_t stamp = 0u, new_cnt = 0u;
     if (op >= 3u) {
-        *(volatile uint16_t *)(pkt + 9) = 0u;
+        *(volatile uint32_t *)(pkt + 8) = 0u;
         if (op == 3u) { stamp = 1u; val = 0u; }
     } else {
         uint8_t bank = pkt[9], reg = pkt[10];

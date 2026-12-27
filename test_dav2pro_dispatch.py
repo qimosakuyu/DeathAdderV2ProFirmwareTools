@@ -15,7 +15,7 @@ import subprocess
 import sys
 import zipfile
 
-from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_THUMB, Uc
+from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_MCLASS, UC_MODE_THUMB, Uc
 from unicorn.arm_const import (
     UC_ARM_REG_LR,
     UC_ARM_REG_PC,
@@ -138,7 +138,7 @@ def trace_fn_unicorn(
     persist_bytes: bytes | None = None,
     sensor_init: dict | None = None,
 ) -> tuple[list[tuple[int, int]], dict]:
-    uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
+    uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
     uc.mem_map(0x00000000, 0x80000)
     uc.mem_map(0x20000000, 0x40000)
     uc.mem_write(BASE, img)
@@ -249,8 +249,8 @@ def make_pkt(cmd_class: int, cmd_id: int, args: bytes, data_size: int | None = N
     return bytes(pkt)
 
 
-def run_dispatch(img: bytes, pkt: bytes, persist_bytes: bytes | None = None, sensor_init: dict | None = None) -> tuple[bytes, list[tuple[int, int]], bytes, dict, bool]:
-    uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
+def run_dispatch(img: bytes, pkt: bytes, persist_bytes: bytes | None = None, sensor_init: dict | None = None, readback_override: dict | None = None) -> tuple[bytes, list[tuple[int, int]], bytes, dict, bool]:
+    uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
     uc.mem_map(0x00000000, 0x80000)
     uc.mem_map(0x20000000, 0x40000)
     uc.mem_write(BASE, img)
@@ -287,7 +287,8 @@ def run_dispatch(img: bytes, pkt: bytes, persist_bytes: bytes | None = None, sen
             return
         if addr == STOCK_SPI_READ:
             reg = u.reg_read(UC_ARM_REG_R0) & 0xFF
-            u.reg_write(UC_ARM_REG_R0, sensor.get((cur_bank[0], reg), 0x00))
+            rb_ov = readback_override or {}
+            u.reg_write(UC_ARM_REG_R0, rb_ov.get((cur_bank[0], reg), sensor.get((cur_bank[0], reg), 0x00)))
             u.reg_write(UC_ARM_REG_PC, u.reg_read(UC_ARM_REG_LR))
             return
 
@@ -412,7 +413,18 @@ def main() -> None:
     r1f_short, lg1f_s, _, _, _ = run_dispatch(patched, make_pkt(0x0B, 0x86, bytes([0x1F, 0, 0, 0])))
     assert r1f_short[0] == 5 and lg1f_s == []
     print("PASS Case 10: 0B:86 op=0x1F auth fingerprint (modelId=0x42) + short-len rejection + zero plaintext")
-    print("PASS ALL STAGE 10 DAV2PRO DISPATCH (11/11): 100% green (offline Unicorn simulation only, no real hardware)")
+    # Case 11: 0xDD readback mismatch fails closed, restores Bank 0, leaves persist RAM untouched
+    r_dd, lg_dd, ram_dd, _, _ = run_dispatch(
+        patched,
+        make_pkt(0x0B, 0x86, bytes([1, 0x0D, 0x48, 0x55])),
+        persist_bytes=ram,
+        readback_override={(0x0D, 0x48): 0xCC},
+    )
+    assert r_dd[0] == 3 and r_dd[8] == 0xDD and verify_xor(r_dd)
+    assert lg_dd == [(0x7F, 0x0D), (0x48, 0x55), (0x7F, 0x00)]
+    assert ram_dd == ram
+    print("PASS Case 11: 0B:86 op=1 readback mismatch returns status=3/0xDD, restores Bank 0, persist RAM untouched")
+    print("PASS ALL STAGE 10 DAV2PRO DISPATCH (12/12): 100% green (offline Unicorn simulation only, no real hardware)")
 
 
 if __name__ == "__main__":
