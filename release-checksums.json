@@ -5,12 +5,16 @@
   "physical_confirmation": false,
   "artifacts": {
     "DeathAdderV2Pro_007D007C_Unlock_v2.99.00.exe": {
-      "bytes": 4199020,
-      "sha256": "f10cf1884d1e38200bb32a7c20f933d7e12187bb077363b9c356611d7071f4cf"
+      "sha256": "b2f9c7d330eaa12fab9b41ef1857d90d0cb0e4a2be7f1cf2e827183ba074faed",
+      "bytes": 4199022
     },
     "DeathAdderV2Pro_007D007C_Rollback_v2.05.01.exe": {
-      "bytes": 4198814,
-      "sha256": "3631c1baf42d691ba9e85b42d3362709242bc63d580297cf55045defcd37bed6"
+      "sha256": "3631c1baf42d691ba9e85b42d3362709242bc63d580297cf55045defcd37bed6",
+      "bytes": 4198814
+    },
+    "DeathAdderV2Pro_007D007C_Unlock_MaxRF8dBm_v2.99.00.exe": {
+      "sha256": "5df3092d0fa7631e01584ce7cee1263b248a14c3bf3b677b3280792aebd6f20c",
+      "bytes": 4199025
     }
   },
   "stock_input": {
@@ -18,5 +22,25 @@
     "sha256": "945ea29e37e2b5a14550d12766b84dce73490427bb48800d1ba696d9d8182ab5",
     "distributed": false
   },
-  "physical_flash_verified": false
+  "physical_flash_verified": false,
+  "offline_bundle": [
+    {
+      "name": "DeathAdderV2Pro_007D007C_Rollback_v2.05.01.exe",
+      "bytes": 4198814,
+      "sha256": "3631c1baf42d691ba9e85b42d3362709242bc63d580297cf55045defcd37bed6",
+      "evidence": "reference-match"
+    },
+    {
+      "name": "DeathAdderV2Pro_007D007C_Unlock_MaxRF8dBm_v2.99.00.exe",
+      "bytes": 4199025,
+      "sha256": "5df3092d0fa7631e01584ce7cee1263b248a14c3bf3b677b3280792aebd6f20c",
+      "evidence": "double-build"
+    },
+    {
+      "name": "DeathAdderV2Pro_007D007C_Unlock_v2.99.00.exe",
+      "bytes": 4199022,
+      "sha256": "b2f9c7d330eaa12fab9b41ef1857d90d0cb0e4a2be7f1cf2e827183ba074faed",
+      "evidence": "double-build"
+    }
+  ]
 }

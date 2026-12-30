@@ -1,5 +1,9 @@
 # DeathAdderV2ProFirmwareTools
 
+> **2026-12-30 · 离线校验 / Offline only** · [本批文件与验证范围](OFFLINE.md) · [SHA-256](SHA256SUMS_OFFLINE.txt) · [JSON](offline-bundle.json)
+> 未做真机刷写、掉电或恢复验收。仓库不分发厂商二进制。 / No device or recovery test; no vendor binaries.
+
+
 > [!CAUTION]
 > **刷写安全红线 / Flashing Safety Redline**：刷写前务必关闭 Synapse 与所有鼠标驱动，并用有线直连主板 USB 接口——**严禁点击左侧「接收器 / Dongle」页签更新，仅允许点击右侧「鼠标 / Mouse」页签更新**（本仓库仅修改鼠标本体固件，误刷接收器极易导致无线接收器变砖）。进度到达 100% 后直接关闭更新器即可。
 
@@ -53,7 +57,7 @@ Get-FileHash ".\out\*.exe" -Algorithm SHA256
 ## 产物校验和（SHA-256）
 
 - 解锁包：DeathAdderV2Pro_007D007C_Unlock_v2.99.00.exe
-  SHA-256: f10cf1884d1e38200bb32a7c20f933d7e12187bb077363b9c356611d7071f4cf
+  SHA-256: b2f9c7d330eaa12fab9b41ef1857d90d0cb0e4a2be7f1cf2e827183ba074faed
 - 回滚包：DeathAdderV2Pro_007D007C_Rollback_v2.05.01.exe
   SHA-256: 3631c1baf42d691ba9e85b42d3362709242bc63d580297cf55045defcd37bed6
 
