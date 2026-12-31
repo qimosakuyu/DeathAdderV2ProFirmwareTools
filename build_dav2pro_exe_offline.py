@@ -10,6 +10,7 @@ import hashlib
 import io
 import os
 from pathlib import Path
+from output_guard import ensure_new_output, create_owned_temp, cleanup_owned_temp
 import struct
 import sys
 import zipfile
@@ -92,10 +93,11 @@ def patch_dotnet_resources_in_place(res_bytes: bytes, base_va: int, dev2_new: by
 
 
 def build_sfx(official_exe: Path, output_exe: Path, dev2_target: bytes | None, gate_ver: str, raw: bytes | None = None) -> dict:
-    if not (official_exe.is_file()):
-        raise RuntimeError(f"Missing {official_exe}")
-    if not (official_exe.resolve() != output_exe.resolve()):
-        raise RuntimeError("Refusing to overwrite official EXE")
+    ensure_new_output(output_exe)
+    if not official_exe.is_file():
+        raise FileNotFoundError(f"Missing {official_exe}")
+    if official_exe.resolve() == output_exe.resolve():
+        raise ValueError("Refusing to overwrite official EXE")
 
     if raw is None:
         raw = official_exe.read_bytes()
@@ -135,9 +137,9 @@ def build_sfx(official_exe: Path, output_exe: Path, dev2_target: bytes | None, g
     csum_off = pe_off + 24 + 64
     struct.pack_into("<I", final_exe, csum_off, calc_pe_checksum(final_exe))
 
-    tmp_out = output_exe.with_name(f".{output_exe.name}.{os.getpid()}.tmp")
+    tmp_out, tmp_stream, tmp_identity = create_owned_temp(output_exe)
     try:
-        with open(tmp_out, "wb") as f:
+        with tmp_stream as f:
             f.write(final_exe)
             f.flush()
             os.fsync(f.fileno())
@@ -155,7 +157,8 @@ def build_sfx(official_exe: Path, output_exe: Path, dev2_target: bytes | None, g
         rb_dev2 = decode_ihex(rb_entries, "Dev2FWLine")
         assert rb_dev2 == expected_dev2, "Dev2 mismatch"
         diffs = sum(1 for a, b in zip(off_dev2, rb_dev2) if a != b)
-        os.replace(tmp_out, output_exe)
+        os.link(tmp_out, output_exe)
+        os.unlink(tmp_out)
         return {
             "path": str(output_exe),
             "size": len(rb),
@@ -166,8 +169,7 @@ def build_sfx(official_exe: Path, output_exe: Path, dev2_target: bytes | None, g
             "dev2_sha256": hashlib.sha256(rb_dev2).hexdigest(),
         }
     finally:
-        if os.path.lexists(tmp_out):
-            tmp_out.unlink()
+        cleanup_owned_temp(tmp_out, tmp_identity)
 
 
 def main() -> None:
