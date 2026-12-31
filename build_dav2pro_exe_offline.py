@@ -10,6 +10,7 @@ import hashlib
 import io
 import os
 from pathlib import Path
+from output_guard import ensure_new_output
 import struct
 import sys
 import zipfile
@@ -92,8 +93,7 @@ def patch_dotnet_resources_in_place(res_bytes: bytes, base_va: int, dev2_new: by
 
 
 def build_sfx(official_exe: Path, output_exe: Path, dev2_target: bytes | None, gate_ver: str, raw: bytes | None = None) -> dict:
-    if os.path.lexists(output_exe):
-        raise FileExistsError(f"Output already exists; choose a new path to preserve the existing artifact: {output_exe}")
+    ensure_new_output(output_exe)
     if not official_exe.is_file():
         raise FileNotFoundError(f"Missing {official_exe}")
     if official_exe.resolve() == output_exe.resolve():
