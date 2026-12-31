@@ -26,22 +26,22 @@
 
 ### 2.2 PAW3399 传感器扫描帧率 2 档 / PAW3399 Sensor FPS Presets（`07:42`，共 2 档）
 - **全部可选档位**:
-  1. **PAW3399 高速有线档（`0x2F`）**：拉高 PAW3399 内部扫描帧率至原厂高速/8K 机型同款配置，微调和高速甩枪响应更紧致。
-  2. **PAW3399 标准无线档（`0x32`）**：原厂无线/节能默认扫描帧率，功耗更低。
-- **大白话体感**: 炼狱蝰蛇 V2 Pro 原厂在无线模式下为了省电默认跑 0x32 标准无线档，解锁后可以在无线状态下强切到 **0x2F 高速有线档**，获得与有线/8K 档同级的传感器高帧扫描跟手度（代价是无线耗电略增）。
-- **English**: Switches PAW3399 native frame-rate register `07:42` between **High-Speed (`0x2F`)** and **Standard (`0x32`)** verified directly from stock PAW3399 firmware tables.
+  1. **PAW3399 高速模式值候选（`0x2F`）**：源码映射该寄存器值；无线设备是否接受、实际采样率与跟踪表现均未实测。
+  2. **PAW3399 标准模式值候选（`0x32`）**：源码将其映射为标准档候选；设备运行模式与功耗变化均未验证。
+- **大白话体感**: 该功能旨在切换 `0x2F/0x32` 两个源码候选值；设备是否接受、是否改变采样率/轨迹以及无线功耗变化均未完成真机验证。
+- **English**: Source maps candidate values for PAW3399 register `07:42` (`0x2F` / `0x32`). Hardware acceptance, actual capture rate, and power impact are **NOT VERIFIED**.
 
 ### 2.3 硬件移动同步 / Motion Sync（`0D:48` bit0，开 / 关）
-- **开了有什么用（ON）**: 传感器每次采样都对齐 USB/无线轮询节拍，慢速跟枪与横向拉枪轨迹极其平滑均匀，消除采样与回报错位引起的微抖。
-- **关了有什么用（OFF）**: 传感器按自由频率出数，主机来查直接拿最新值，理论极限延迟少约半个轮询周期。
-- **大白话体感（1000Hz 实话实说）**: 本机最高回报率为 **1000Hz**（每 1ms 汇报一次），所以开 Motion Sync 理论平均增加约 **0.5ms** 延迟（最坏不超过 1 个周期即 **1.0ms**，区别于 8K 鼠标的平均约 0.06ms / 最坏 0.125ms）。打慢速精细跟枪（如 Apex/OW）推荐开，追求极限低延迟或打 CS/瓦习惯老原生手感的玩家建议关。
-- **English**: Locks PAW3399 SPI sampling to the 1000Hz polling clock (`0D:48` bit0). Smooths tracking jitter at the cost of ~0.5ms average (up to ~1.0ms worst-case) phase latency (since this mouse tops out at 1000Hz).
+- **开了有什么用（ON）**: 源码包含采样同步设置候选；设备端是否执行、采样抖动和轨迹变化均未测量。
+- **关了有什么用（OFF）**: 源码选择异步采样候选；半个轮询周期是理想相位估算，不是端到端延迟实测。
+- **大白话体感（1000Hz 证据边界）**: 1000Hz 对应 1ms 报告周期；半周期仅是理想相位模型估算，不是实测延迟。同步效果、端到端延迟及主观跟枪差异均未测量，不提供游戏场景推荐。
+- **English**: Requests PAW3399 SPI sampling alignment to the 1000Hz polling clock (`0D:48` bit0). Device behavior, tracking jitter, and end-to-end latency are **NOT VERIFIED**; phase estimates are not measurements.
 
 ### 2.4 禁用传感器休眠 / Disable Sensor Rest Mode（`00:40` bit7，开 / 关）
-- **开了有什么用（ON）**: 置位 PAW3399 寄存器 `00:40` bit7，阻止传感器从 Run 态切入 Rest1/Rest2/Rest3 低功耗降频态，架枪静止几秒后瞬间拉枪零唤醒延迟。
-- **关了有什么用（OFF）**: 关闭禁用休眠（原厂默认）：鼠标静止片刻后自动降频休眠，大幅延长无线续航，轻微移动即可唤醒。
-- **大白话体感**: 架枪几秒不动再瞬间拉枪零唤醒延迟；代价是无线掉电明显加快，建议日常关、打排位开。
-- **English**: Sets PAW3399 `00:40` bit7 to disable Run-to-Rest sleep transitions, removing first-frame wake delay after holding an angle.
+- **开了有什么用（ON）**: 源码请求设置 PAW3399 `00:40` bit7；设备是否接受、Rest 状态变化及首帧唤醒延迟均未完成真机验证。
+- **关了有什么用（OFF）**: 源码选择原厂默认值候选；实际休眠条件、唤醒行为与无线续航变化均未验证。
+- **大白话体感**: 该选项旨在请求改变传感器 Run/Rest 状态；首帧唤醒延迟与无线功耗变化均未测量，不作“零唤醒延迟”承诺或场景推荐。
+- **English**: Requests a change to PAW3399 Run/Rest control (`00:40` bit7). Device acceptance, Rest-state transitions, wake latency, and battery impact are **NOT VERIFIED**.
 
 ## 3. 离线构建与验证边界 / Offline Build & Validation Boundary
 
